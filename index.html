@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বাংলা ↔ English ভয়েস ট্রান্সলেটর</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --out-bg: #e0f2fe;
+            --text: #0f172a;
+            --sub: #475569;
+            --primary: #0284c7;
+            --primary-hover: #0369a1;
+            --border: #cbd5e1;
+        }
+        body.dark {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --out-bg: #172554;
+            --text: #f8fafc;
+            --sub: #94a3b8;
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --border: #334155;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .app {
+            width: 100%;
+            max-width: 480px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .top-bar {
+            background: var(--primary);
+            color: #ffffff;
+            padding: 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .top-bar h1 { font-size: 18px; }
+        .top-actions { display: flex; gap: 8px; }
+        .mode-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .mode-btn.active-auto {
+            background: #ffffff;
+            color: #0284c7;
+        }
+        .lang-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .swap-btn {
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .swap-btn:hover { background: var(--primary-hover); }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+        }
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--sub);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .link-action {
+            cursor: pointer;
+            color: var(--primary);
+            background: none;
+            border: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        textarea {
+            width: 100%;
+            height: 105px;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: var(--text);
+            font-size: 18px;
+            resize: none;
+            line-height: 1.45;
+        }
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+        button.btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .mic-btn { background: #fee2e2; color: #dc2626; }
+        .mic-btn.active { background: #dc2626; color: #ffffff; }
+        .go-btn { background: var(--primary); color: #ffffff; }
+        .go-btn:hover { background: var(--primary-hover); }
+        .out-card { background: var(--out-bg); }
+        .out-text {
+            min-height: 92px;
+            font-size: 19px;
+            font-weight: 600;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        .sub-btn {
+            background: var(--card);
+            color: var(--primary);
+            border: 1px solid var(--border) !important;
+        }
+        #msgBox {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            min-height: 20px;
+        }
+        .hist-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 12px;
+            margin-top: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .hist-meta {
+            font-size: 11px;
+            color: var(--sub);
+            margin-bottom: 3px;
+            font-weight: 700;
+        }
+        .hist-target {
+            color: var(--primary);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <div class="top-bar">
+        <h1>🌐 বাংলা ↔ English অনুবাদক</h1>
+        <div class="top-actions">
+            <button class="mode-btn active-auto" onclick="setAutoMode()" id="autoBtn">⚡ Auto</button>
+            <button class="mode-btn" onclick="toggleDark()" id="darkBtn">🌙</button>
+        </div>
+    </div>
+
+    <div class="lang-box">
+        <span id="fromLang" style="width:42%; text-align:center;">Auto (বাংলা/EN)</span>
+        <button class="swap-btn" onclick="switchLang()" title="ভাষা পরিবর্তন">⇄</button>
+        <span id="toLang" style="width:42%; text-align:center;">Auto (EN/বাংলা)</span>
+    </div>
+
+    <div id="msgBox"></div>
+
+    <div class="card">
+        <div class="card-head">
+            <span id="hintLabel">বাংলা বা English লিখুন অথবা বলুন</span>
+            <button class="link-action" onclick="clearText()">✕ মুছুন</button>
+        </div>
+        <textarea id="inBox" placeholder="এখানে লিখুন বা কথা বলুন..."></textarea>
+        <div class="btn-row">
+            <button class="btn mic-btn" id="micBtn" onclick="toggleVoice()">🎙️ কথা বলুন</button>
+            <button class="btn go-btn" id="goBtn" onclick="doTranslate()">অনুবাদ করুন ➔</button>
+        </div>
+    </div>
+
+    <div class="card out-card">
+        <div class="card-head">
+            <span id="outLabel">অনুবাদ ফলাফল</span>
+            <button class="link-action" onclick="useOutputAsInput()">⇅ ইনপুটে নিন</button>
+        </div>
+        <div class="out-text" id="outBox">এখানে অনুবাদ দেখা যাবে...</div>
+        <div class="btn-row">
+            <button class="btn sub-btn" id="speakBtn" onclick="readOutLoud()">🔊 শুনুন</button>
+            <button class="btn sub-btn" onclick="copyText()">📋 কপি</button>
+        </div>
+    </div>
+
+    <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:700;">
+            <span>🕒 ইতিহাস (History)</span>
+            <button class="link-action" style="color:#dc2626;" onclick="wipeHistory()">সব মুছুন</button>
+        </div>
+        <div id="histContainer"></div>
+    </div>
+</div>
+
+<script>
+    // mode: 'auto' | 'bn-en' | 'en-bn'
+    let mode = 'auto';
+    let lastResolvedPair = { sl: 'bn', tl: 'en' };
+    let recognition = null;
+    let isListening = false;
+    let activeAbortController = null;
+
+    const PLACEHOLDER_OUT = 'এখানে অনুবাদ দেখা যাবে...';
+    const LOADING_OUT = 'অনুবাদ হচ্ছে...';
+
+    const inBox = document.getElementById('inBox');
+    const outBox = document.getElementById('outBox');
+    const msgBox = document.getElementById('msgBox');
+    const micBtn = document.getElementById('micBtn');
+    const autoBtn = document.getElementById('autoBtn');
+
+    window.addEventListener('DOMContentLoaded', () => {
+        try {
+            if (localStorage.getItem('dark') === '1') {
+                document.body.classList.add('dark');
+                document.getElementById('darkBtn').innerText = '☀️';
+            }
+            const savedMode = localStorage.getItem('trMode');
+            if (savedMode === 'bn-en' || savedMode === 'en-bn' || savedMode === 'auto') {
+                mode = savedMode;
+            }
+        } catch (_) {}
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        syncLangUI();
+        drawHistory();
+    });
+
+    function alertMsg(text, ok = false) {
+        msgBox.style.color = ok ? '#16a34a' : '#dc2626';
+        msgBox.innerText = text;
+    }
+
+    function toggleDark() {
+        document.body.classList.toggle('dark');
+        const isD = document.body.classList.contains('dark');
+        document.getElementById('darkBtn').innerText = isD ? '☀️' : '🌙';
+        try { localStorage.setItem('dark', isD ? '1' : '0'); } catch (_) {}
+    }
+
+    function setAutoMode() {
+        mode = 'auto';
+        try { localStorage.setItem('trMode', mode); } catch (_) {}
+        syncLangUI();
+        alertMsg('Auto মোড চালু: বাংলা বললে English, English বললে বাংলা হবে।', true);
+    }
+
+    function switchLang() {
+        if (mode === 'auto') mode = 'bn-en';
+        else if (mode === 'bn-en') mode = 'en-bn';
+        else mode = 'auto';
+
+        try { localStorage.setItem('trMode', mode); } catch (_) {}
+        syncLangUI();
+        msgBox.innerText = '';
+    }
+
+    function syncLangUI() {
+        const fromEl = document.getElementById('fromLang');
+        const toEl = document.getElementById('toLang');
+        const hintEl = document.getElementById('hintLabel');
+
+        if (mode === 'auto') {
+            fromEl.innerText = 'Auto (বাংলা/EN)';
+            toEl.innerText = 'Auto (EN/বাংলা)';
+            hintEl.innerText = 'বাংলা বা English লিখুন অথবা বলুন';
+            autoBtn.classList.add('active-auto');
+        } else if (mode === 'bn-en') {
+            fromEl.innerText = 'বাংলা';
+            toEl.innerText = 'English';
+            hintEl.innerText = 'বাংলায় লিখুন বা বলুন';
+            autoBtn.classList.remove('active-auto');
+        } else {
+            fromEl.innerText = 'English';
+            toEl.innerText = 'বাংলা';
+            hintEl.innerText = 'English-এ লিখুন বা বলুন';
+            autoBtn.classList.remove('active-auto');
+        }
+    }
+
+    function detectLangPair(text) {
+        if (mode === 'bn-en') return { sl: 'bn', tl: 'en' };
+        if (mode === 'en-bn') return { sl: 'en', tl: 'bn' };
+
+        const bnMatches = (text.match(/[\u0980-\u09FF]/g) || []).length;
+        const enMatches = (text.match(/[A-Za-z]/g) || []).length;
+
+        if (bnMatches >= enMatches && bnMatches > 0) {
+            return { sl: 'bn', tl: 'en' };
+        }
+        return { sl: 'en', tl: 'bn' };
+    }
+
+    function clearText() {
+        stopVoice();
+        inBox.value = '';
+        outBox.innerText = PLACEHOLDER_OUT;
+        document.getElementById('outLabel').innerText = 'অনুবাদ ফলাফল';
+        msgBox.innerText = '';
+    }
+
+    function useOutputAsInput() {
+        const currentOut = outBox.innerText.trim();
+        if (!currentOut || currentOut === PLACEHOLDER_OUT || currentOut === LOADING_OUT) {
+            alertMsg('ইনপুটে নেওয়ার মতো অনুবাদ নেই।');
+            return;
+        }
+        inBox.value = currentOut;
+        if (lastResolvedPair.tl === 'bn') mode = 'bn-en';
+        else mode = 'en-bn';
+        syncLangUI();
+        doTranslate();
+    }
+
+    async function doTranslate(overrideText = null) {
+        const text = (typeof overrideText === 'string' ? overrideText : inBox.value).trim();
+        if (!text) {
+            alertMsg('আগে কিছু লিখুন অথবা মাইকে কথা বলুন!');
+            return;
+        }
+
+        const pair = detectLangPair(text);
+        lastResolvedPair = pair;
+
+        if (activeAbortController) {
+            activeAbortController.abort();
+        }
+        activeAbortController = new AbortController();
+
+        outBox.innerText = LOADING_OUT;
+        document.getElementById('outLabel').innerText =
+            pair.sl === 'bn' ? 'অনুবাদ (English)' : 'অনুবাদ (বাংলা)';
+        msgBox.innerText = '';
+
+        const apiUrl =
+            `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${pair.sl}&tl=${pair.tl}&dt=t&q=` +
+            encodeURIComponent(text);
+
+        try {
+            const response = await fetch(apiUrl, { signal: activeAbortController.signal });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+
+            const data = await response.json();
+            if (!Array.isArray(data) || !Array.isArray(data[0])) {
+                throw new Error('Invalid response');
+            }
+
+            const finalResult = data[0]
+                .map(chunk => (Array.isArray(chunk) && chunk[0] ? chunk[0] : ''))
+                .join('')
+                .trim();
+
+            if (!finalResult) throw new Error('Empty translation');
+
+            outBox.innerText = finalResult;
+            addHistory(text, finalResult, pair);
+            readOutLoud(finalResult, pair.tl);
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            outBox.innerText = 'অনুবাদ করা যায়নি! ইন্টারনেট চালু আছে কিনা দেখুন।';
+            alertMsg('অনুবাদ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');
+        }
+    }
+
+    function stopVoice() {
+        if (recognition && isListening) {
+            try { recognition.stop(); } catch (_) {}
+        }
+        isListening = false;
+        micBtn.classList.remove('active');
+        micBtn.innerText = '🎙️ কথা বলুন';
+    }
+
+    function toggleVoice() {
+        if (isListening) {
+            stopVoice();
+            alertMsg('ভয়েস শোনা বন্ধ করা হয়েছে।', true);
+            return;
+        }
+
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+            alertMsg('এই ব্রাউজারে ভয়েস সাপোর্ট নেই! Google Chrome ব্যবহার করুন।');
+            return;
+        }
+
+        if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+            alertMsg('মাইক্রোফোনের জন্য HTTPS বা localhost প্রয়োজন।');
+        }
+
+        try { window.speechSynthesis?.cancel(); } catch (_) {}
+
+        recognition = new SpeechRec();
+        if (mode === 'bn-en') recognition.lang = 'bn-BD';
+        else if (mode === 'en-bn') recognition.lang = 'en-US';
+        else {
+            const currentSample = inBox.value.trim();
+            recognition.lang = /[\u0980-\u09FF]/.test(currentSample) ? 'bn-BD' : 'en-US';
+        }
+
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        let finalTranscript = '';
+
+        recognition.onstart = () => {
+            isListening = true;
+            micBtn.classList.add('active');
+            micBtn.innerText = '🛑 বন্ধ করুন';
+            alertMsg(
+                mode === 'auto'
+                    ? 'শুনছি... বাংলা বা English-এ কথা বলুন'
+                    : (recognition.lang.startsWith('bn') ? 'শুনছি... বাংলায় কথা বলুন' : 'Listening... Speak in English'),
+                true
+            );
+        };
+
+        recognition.onresult = (e) => {
+            let interim = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+                const transcript = e.results[i][0].transcript;
+                if (e.results[i].isFinal) finalTranscript += transcript;
+                else interim += transcript;
+            }
+            inBox.value = (finalTranscript || interim).trim();
+        };
+
+        recognition.onerror = (e) => {
+            isListening = false;
+            micBtn.classList.remove('active');
+            micBtn.innerText = '🎙️ কথা বলুন';
+
+            if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+                alertMsg('মাইক্রোফোন অনুমতি দেওয়া নেই! ব্রাউজার সেটিংস থেকে Allow করুন।');
+            } else if (e.error === 'no-speech') {
+                alertMsg('কোনো কথা শোনা যায়নি। আবার চেষ্টা করুন।');
+            } else if (e.error === 'audio-capture') {
+                alertMsg('মাইক্রোফোন পাওয়া যায়নি।');
+            } else {
+                alertMsg('ভয়েস এরর: ' + e.error);
+            }
+        };
+
+        recognition.onend = () => {
+            isListening = false;
+            micBtn.classList.remove('active');
+            micBtn.innerText = '🎙️ কথা বলুন';
+
+            const spoken = (finalTranscript || inBox.value).trim();
+            if (spoken) {
+                inBox.value = spoken;
+                doTranslate(spoken);
+            }
+        };
+
+        try {
+            recognition.start();
+        } catch (_) {
+            isListening = false;
+            micBtn.classList.remove('active');
+            micBtn.innerText = '🎙️ কথা বলুন';
+            alertMsg('মাইক্রোফোন চালু করা যায়নি।');
+        }
+    }
+
+    function pickVoice(langCode) {
+        const voices = window.speechSynthesis?.getVoices?.() || [];
+        if (!voices.length) return null;
+        const prefix = langCode.toLowerCase().slice(0, 2);
+        return (
+            voices.find(v => v.lang.toLowerCase() === langCode.toLowerCase()) ||
+            voices.find(v => v.lang.toLowerCase().startsWith(prefix)) ||
+            null
+        );
+    }
+
+    function readOutLoud(customText = null, targetLang = null) {
+        const text = (typeof customText === 'string' ? customText : outBox.innerText).trim();
+        if (!text || text === PLACEHOLDER_OUT || text === LOADING_OUT || text.startsWith('অনুবাদ করা যায়নি')) {
+            if (typeof customText !== 'string') alertMsg('শোনার মতো কোনো লেখা নেই!');
+            return;
+        }
+
+        if (!('speechSynthesis' in window)) {
+            if (typeof customText !== 'string') alertMsg('ভয়েস আউটপুট সাপোর্ট করছে না।');
+            return;
+        }
+
+        const langCode = targetLang
+            ? (targetLang === 'bn' ? 'bn-BD' : 'en-US')
+            : (lastResolvedPair.tl === 'bn' ? 'bn-BD' : 'en-US');
+
+        try {
+            window.speechSynthesis.cancel();
+            const speech = new SpeechSynthesisUtterance(text);
+            speech.lang = langCode;
+            speech.rate = 0.95;
+
+            const matchedVoice = pickVoice(langCode);
+            if (matchedVoice) speech.voice = matchedVoice;
+
+            speech.onerror = () => {
+                if (typeof customText !== 'string') {
+                    alertMsg('এই ডিভাইসে ' + (langCode.startsWith('bn') ? 'বাংলা' : 'English') + ' TTS ভয়েস ইনস্টল নেই।');
+                }
+            };
+
+            window.speechSynthesis.speak(speech);
+        } catch (_) {
+            if (typeof customText !== 'string') alertMsg('ভয়েস চালু করা যায়নি।');
+        }
+    }
+
+    async function copyText() {
+        const text = outBox.innerText.trim();
+        if (!text || text === PLACEHOLDER_OUT || text === LOADING_OUT) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            alertMsg('কপি করা হয়েছে! ✅', true);
+        } catch (_) {
+            alertMsg('কপি করা যায়নি।');
+        }
+    }
+
+    function addHistory(s, t, pair) {
+        try {
+            let list = JSON.parse(localStorage.getItem('myHist') || '[]');
+            if (!Array.isArray(list)) list = [];
+            list.unshift({ s, t, sl: pair.sl, tl: pair.tl });
+            if (list.length > 15) list.pop();
+            localStorage.setItem('myHist', JSON.stringify(list));
+            drawHistory();
+        } catch (_) {}
+    }
+
+    function drawHistory() {
+        const box = document.getElementById('histContainer');
+        box.innerHTML = '';
+
+        let list = [];
+        try {
+            list = JSON.parse(localStorage.getItem('myHist') || '[]');
+        } catch (_) {}
+
+        if (!Array.isArray(list) || list.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'hist-item';
+            empty.style.textAlign = 'center';
+            empty.style.opacity = '0.6';
+            empty.style.cursor = 'default';
+            empty.innerText = 'কোনো ইতিহাস নেই';
+            box.appendChild(empty);
+            return;
+        }
+
+        list.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'hist-item';
+
+            const meta = document.createElement('div');
+            meta.className = 'hist-meta';
+            meta.innerText = `${(item.sl || 'bn').toUpperCase()} → ${(item.tl || 'en').toUpperCase()}`;
+
+            const src = document.createElement('div');
+            src.style.fontWeight = '700';
+            src.innerText = item.s || '';
+
+            const tgt = document.createElement('div');
+            tgt.className = 'hist-target';
+            tgt.innerText = item.t || '';
+
+            row.append(meta, src, tgt);
+            row.addEventListener('click', () => {
+                inBox.value = item.s || '';
+                outBox.innerText = item.t || PLACEHOLDER_OUT;
+                lastResolvedPair = { sl: item.sl || 'bn', tl: item.tl || 'en' };
+                alertMsg('ইতিহাস থেকে লোড হয়েছে।', true);
+            });
+
+            box.appendChild(row);
+        });
+    }
+
+    function wipeHistory() {
+        try { localStorage.removeItem('myHist'); } catch (_) {}
+        drawHistory();
+    }
+</script>
+
+</body>
+</html>
