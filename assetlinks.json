@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.mdyeasinrx100_pixel.twa",
+        "sha256_cert_fingerprints": ["A0:2F:8B:35:64:7B:A5:84:AF:95:53:92:18:6D:8F:EC:2A:51:74:BC:03:7D:83:51:6C:2A:A2:E9:B3:B4:0E:A0"]
+      }
+    }]
