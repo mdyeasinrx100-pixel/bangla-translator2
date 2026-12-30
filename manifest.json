@@ -1,6 +1,6 @@
 {
-  "name": "বাংলা ↔ English অনুবাদক",
-  "short_name": "অনুবাদক",
+  "name": "Onubadok",
+  "short_name": "Onubadok",
   "start_url": "/bangla-translator2/",
   "scope": "/bangla-translator2/",
   "display": "standalone",
